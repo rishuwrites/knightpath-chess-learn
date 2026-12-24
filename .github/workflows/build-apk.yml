@@ -1,0 +1,80 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Verify all chess lessons
+        run: npm run verify
+
+      - name: Build web dist
+        run: npm run build
+
+      - name: Install Capacitor & scaffold Android project
+        run: |
+          npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npx cap add android
+          npx cap sync android
+
+      - name: Copy app icon into Android launcher mipmaps
+        run: |
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            mkdir -p "android/app/src/main/res/mipmap-$density"
+            cp public/icons/icon-192.png "android/app/src/main/res/mipmap-$density/ic_launcher.png"
+            cp public/icons/icon-192.png "android/app/src/main/res/mipmap-$density/ic_launcher_round.png"
+            cp public/icons/icon-512.png "android/app/src/main/res/mipmap-$density/ic_launcher_foreground.png"
+          done
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk KnightPath-Chess-Learn.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KnightPath-Chess-Learn-APK
+          path: KnightPath-Chess-Learn.apk
+          retention-days: 90
+
+      - name: Publish APK to GitHub Release (latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "KnightPath Chess Learn (Android APK)"
+          body: |
+            Install **KnightPath-Chess-Learn.apk** directly on Android (all 4 tracks: Learn To Play, Beginner, Intermediate, Advanced — 58 lessons, 174 verified puzzles, Practice vs. Coach bot). Works 100% offline!
+
+            Web App (Laptop & Mobile): https://rishuwrites.github.io/knightpath-chess-learn/
+          files: KnightPath-Chess-Learn.apk
+          make_latest: "true"

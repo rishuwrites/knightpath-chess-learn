@@ -1,0 +1,8 @@
+{
+  "appId": "com.rishuwrites.knightpath",
+  "appName": "KnightPath",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}

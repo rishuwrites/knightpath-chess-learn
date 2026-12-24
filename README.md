@@ -25,6 +25,12 @@ An original, offline-capable interactive chess learning platform mirroring the 4
 - **Practice vs. Coach Bot**: Free-play board with 3 AI levels (`beginner`, `intermediate`, `advanced`), undo, flip board, and move list.
 - **Local Progress & Ranks**: Persisted in `localStorage` (`Pawn` → `Knight` → `Bishop` → `Rook` → `Queen` → `Master`), daily streak, XP, and track mastery bars.
 
+## Live Web App & Android APK
+
+- **Web (Laptop & Mobile Browser)**: https://rishuwrites.github.io/knightpath-chess-learn/
+- **Android APK Download**: https://github.com/rishuwrites/knightpath-chess-learn/releases/latest
+- **Install as App (PWA)**: Open the GitHub Pages link in Chrome/Edge (laptop or Android) or Safari (iOS) → **Install App** / **Add to Home Screen** for full offline play.
+
 ## Commands
 
 ```bash
