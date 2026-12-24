@@ -1,7 +1,8 @@
 import React from 'react';
-import { X } from 'lucide-react';
+import { Volume2, X } from 'lucide-react';
 import type { BoardThemeId, UserPreferences } from '../types/curriculum';
 import { BOARD_THEMES } from './ChessBoard';
+import { voice } from '../lib/voice';
 
 interface SettingsModalProps {
   preferences: UserPreferences;
@@ -60,7 +61,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ preferences, onCha
         {/* Toggles */}
         <div className="space-y-3">
           {[
-            { key: 'soundEnabled' as const, label: 'Sound Effects' },
+            { key: 'voiceEnabled' as const, label: 'Coach Voice Narration' },
+            { key: 'soundEnabled' as const, label: 'Board Sound Effects' },
             { key: 'showCoordinates' as const, label: 'Board Coordinates' },
             { key: 'showLegalDots' as const, label: 'Legal Move Dots' },
           ].map(({ key, label }) => (
@@ -78,6 +80,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ preferences, onCha
             </label>
           ))}
         </div>
+
+        <button
+          type="button"
+          onClick={() => voice.speak('Hello! I am Coach Alex. Let us learn chess together!', true)}
+          className="btn-3d-dark w-full py-2 text-xs flex items-center justify-center gap-1.5"
+        >
+          <Volume2 className="w-4 h-4 text-[#95c95e]" />
+          Test Coach Voice
+        </button>
 
         <button type="button" onClick={onClose} className="btn-3d-green w-full py-2.5 text-sm">
           Done

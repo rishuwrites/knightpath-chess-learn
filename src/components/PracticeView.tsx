@@ -6,6 +6,7 @@ import { ChessBoard } from './ChessBoard';
 import { CoachAvatar } from './CoachAvatar';
 import { pickBotMove, type BotLevel } from '../lib/bot';
 import { sounds } from '../lib/audio';
+import { voice } from '../lib/voice';
 
 interface PracticeViewProps {
   boardTheme: BoardThemeId;
@@ -28,6 +29,14 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const [botLevel, setBotLevel] = useState<BotLevel>('beginner');
   const [coachTip, setCoachTip] = useState('Play a game against Coach Alex! Start with a center pawn like e4 or d4.');
   const [thinking, setThinking] = useState(false);
+
+  React.useEffect(() => {
+    if (coachTip && coachTip !== 'Nice move! Let me think about my reply...') {
+      voice.speak(coachTip);
+    }
+  }, [coachTip]);
+
+  React.useEffect(() => () => voice.stop(), []);
 
   const checkSquare = useMemo(() => {
     const c = new Chess(fen);

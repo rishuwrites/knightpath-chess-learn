@@ -140,6 +140,7 @@ export type BoardThemeId = 'green' | 'brown' | 'blue' | 'slate';
 export interface UserPreferences {
   boardTheme: BoardThemeId;
   soundEnabled: boolean;
+  voiceEnabled: boolean;
   showCoordinates: boolean;
   showLegalDots: boolean;
 }

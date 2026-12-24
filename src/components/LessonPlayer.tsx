@@ -19,6 +19,7 @@ import {
 } from '../lib/sandboxBoard';
 import { getNextLesson, getTrackById } from '../data/curriculum';
 import { sounds } from '../lib/audio';
+import { voice } from '../lib/voice';
 import { ChessBoard, type FloatingBadge } from './ChessBoard';
 import { LessonPlayerPanel, type LessonStage } from './LessonPlayerPanel';
 import type { CoachMood } from './CoachAvatar';
@@ -46,6 +47,7 @@ interface LessonPlayerProps {
   session: ActiveSession;
   preferences: UserPreferences;
   onToggleSound: () => void;
+  onToggleVoice: () => void;
   onOpenSettings: () => void;
   onComplete: (session: ActiveSession) => void;
   onExit: () => void;
@@ -77,6 +79,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
   session,
   preferences,
   onToggleSound,
+  onToggleVoice,
   onOpenSettings,
   onComplete,
   onExit,
@@ -111,7 +114,17 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
     timersRef.current = [];
   };
 
-  useEffect(() => () => clearTimers(), []);
+  useEffect(() => () => {
+    clearTimers();
+    voice.stop();
+  }, []);
+
+  // Automatically read every new Coach message aloud when Coach Voice is enabled
+  useEffect(() => {
+    if (preferences.voiceEnabled && coachMessage) {
+      voice.speak(coachMessage);
+    }
+  }, [coachMessage, preferences.voiceEnabled]);
 
   const currentChallenge: LessonChallenge | undefined = session.challenges[challengeIndex];
   const isSandbox = currentChallenge?.mode === 'sandbox';
@@ -517,13 +530,27 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
         hintText={currentChallenge?.hint}
         hintVisible={hintVisible}
         soundEnabled={preferences.soundEnabled}
+        voiceEnabled={preferences.voiceEnabled}
         accentHex={track.accentHex}
         keyTakeaways={session.keyTakeaways}
         canShowSolution={!!currentChallenge && (currentChallenge.mode === 'sandbox' ? stars.length > 0 : !!currentChallenge.solution?.[stepIndex])}
         nextButtonLabel={nextButtonLabel}
-        onBack={onExit}
+        onBack={() => {
+          voice.stop();
+          onExit();
+        }}
         onToggleSound={onToggleSound}
-        onToggleHint={() => setHintVisible((v) => !v)}
+        onToggleVoice={onToggleVoice}
+        onReplayVoice={() => voice.speak(coachMessage, true)}
+        onToggleHint={() =>
+          setHintVisible((v) => {
+            const next = !v;
+            if (next && currentChallenge?.hint && preferences.voiceEnabled) {
+              voice.speak(`Hint: ${currentChallenge.hint}`);
+            }
+            return next;
+          })
+        }
         onShowSolution={handleShowSolution}
         onRetry={() => loadChallenge(challengeIndex)}
         onPrimaryAction={handlePrimaryAction}

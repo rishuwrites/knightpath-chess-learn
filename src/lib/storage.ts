@@ -5,6 +5,7 @@ const STORAGE_KEY = 'knightpath_progress_v1';
 export const DEFAULT_PREFERENCES: UserPreferences = {
   boardTheme: 'green',
   soundEnabled: true,
+  voiceEnabled: true,
   showCoordinates: true,
   showLegalDots: true,
 };

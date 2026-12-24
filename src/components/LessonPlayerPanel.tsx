@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -6,6 +6,8 @@ import {
   Eye,
   GraduationCap,
   Lightbulb,
+  MessageSquareText,
+  MicOff,
   RotateCcw,
   Volume2,
   VolumeX,
@@ -13,6 +15,7 @@ import {
 import type { LessonIcon, PieceCode } from '../types/curriculum';
 import { CoachAvatar, type CoachMood } from './CoachAvatar';
 import { PathIcon } from './PathIcon';
+import { voice } from '../lib/voice';
 
 export type LessonStage = 'intro' | 'playing' | 'challenge-done' | 'complete';
 
@@ -29,12 +32,15 @@ interface LessonPlayerPanelProps {
   hintText?: string;
   hintVisible: boolean;
   soundEnabled: boolean;
+  voiceEnabled: boolean;
   accentHex: string;
   keyTakeaways?: string[];
   canShowSolution: boolean;
   nextButtonLabel: string;
   onBack: () => void;
   onToggleSound: () => void;
+  onToggleVoice: () => void;
+  onReplayVoice: () => void;
   onToggleHint: () => void;
   onShowSolution: () => void;
   onRetry: () => void;
@@ -53,17 +59,26 @@ export const LessonPlayerPanel: React.FC<LessonPlayerPanelProps> = ({
   hintText,
   hintVisible,
   soundEnabled,
+  voiceEnabled,
   accentHex,
   keyTakeaways = [],
   canShowSolution,
   nextButtonLabel,
   onBack,
   onToggleSound,
+  onToggleVoice,
+  onReplayVoice,
   onToggleHint,
   onShowSolution,
   onRetry,
   onPrimaryAction,
 }) => {
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  useEffect(() => {
+    return voice.onSpeakingChange(setIsSpeaking);
+  }, []);
+
   const completedCount =
     stage === 'complete'
       ? totalChallenges
@@ -102,23 +117,56 @@ export const LessonPlayerPanel: React.FC<LessonPlayerPanelProps> = ({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onToggleSound}
-          className="w-9 h-9 rounded-lg hover:bg-white/10 text-[#b0ada8] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
-          title="Toggle Lesson Audio"
-        >
-          {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={onToggleVoice}
+            className={`w-9 h-9 rounded-lg hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer ${
+              voiceEnabled ? 'text-[#95c95e]' : 'text-[#7d7a75]'
+            }`}
+            title={voiceEnabled ? 'Mute Coach Voice' : 'Enable Coach Voice'}
+          >
+            {voiceEnabled ? <MessageSquareText className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
+          </button>
+          <button
+            type="button"
+            onClick={onToggleSound}
+            className="w-9 h-9 rounded-lg hover:bg-white/10 text-[#b0ada8] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+            title={soundEnabled ? 'Mute Board Sounds' : 'Enable Board Sounds'}
+          >
+            {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+          </button>
+        </div>
       </div>
 
       {/* Main Content */}
       <div className="flex-1 overflow-y-auto custom-scroll p-5 flex flex-col gap-5">
         {/* Coach Avatar + White Speech Bubble */}
         <div className="flex items-start gap-3.5">
-          <CoachAvatar mood={coachMood} size={68} className="mt-1" />
-          <div className="coach-bubble flex-1 px-4 py-3.5 text-[14px] sm:text-[15px] font-semibold leading-relaxed">
+          <div
+            className={`relative rounded-2xl transition-all ${
+              isSpeaking ? 'ring-2 ring-[#81b64c] ring-offset-2 ring-offset-[#262421]' : ''
+            }`}
+          >
+            <CoachAvatar mood={coachMood} size={68} />
+            {isSpeaking && (
+              <span className="absolute -bottom-1 -right-1 flex items-center gap-[2px] px-1.5 py-0.5 rounded-full bg-[#81b64c] shadow">
+                <span className="w-[3px] h-2 bg-white rounded-full animate-pulse" />
+                <span className="w-[3px] h-3 bg-white rounded-full animate-pulse [animation-delay:120ms]" />
+                <span className="w-[3px] h-2 bg-white rounded-full animate-pulse [animation-delay:240ms]" />
+              </span>
+            )}
+          </div>
+          <div className="coach-bubble flex-1 px-4 py-3.5 pr-9 text-[14px] sm:text-[15px] font-semibold leading-relaxed">
             {coachMessage}
+            <button
+              type="button"
+              onClick={onReplayVoice}
+              title="Listen to Coach Alex"
+              className="absolute top-2.5 right-2.5 w-6 h-6 rounded-full hover:bg-black/10 text-[#5c5954] hover:text-[#262421] flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <Volume2 className="w-4 h-4" />
+            </button>
           </div>
         </div>
 

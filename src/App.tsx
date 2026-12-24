@@ -20,6 +20,7 @@ import {
   updateStreak,
 } from './lib/storage';
 import { sounds } from './lib/audio';
+import { voice } from './lib/voice';
 import { ChessBoard } from './components/ChessBoard';
 import { LearnPathPanel } from './components/LearnPathPanel';
 import { LessonPlayer, type ActiveSession } from './components/LessonPlayer';
@@ -94,6 +95,10 @@ export function App() {
 
   useEffect(() => {
     sounds.enabled = progress.preferences.soundEnabled;
+    voice.enabled = progress.preferences.voiceEnabled;
+    if (!progress.preferences.voiceEnabled) {
+      voice.stop();
+    }
     saveProgress(progress);
   }, [progress]);
 
@@ -232,9 +237,13 @@ export function App() {
             session={activeSession}
             preferences={progress.preferences}
             onToggleSound={() => updatePreferences({ soundEnabled: !progress.preferences.soundEnabled })}
+            onToggleVoice={() => updatePreferences({ voiceEnabled: !progress.preferences.voiceEnabled })}
             onOpenSettings={() => setSettingsOpen(true)}
             onComplete={handleCompleteSession}
-            onExit={() => setActiveSession(null)}
+            onExit={() => {
+              voice.stop();
+              setActiveSession(null);
+            }}
             onOpenNextLesson={handleOpenLesson}
           />
         ) : view === 'learn' ? (
