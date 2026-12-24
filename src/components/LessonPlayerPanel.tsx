@@ -1,0 +1,245 @@
+import React from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  GraduationCap,
+  Lightbulb,
+  RotateCcw,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import type { LessonIcon, PieceCode } from '../types/curriculum';
+import { CoachAvatar, type CoachMood } from './CoachAvatar';
+import { PathIcon } from './PathIcon';
+
+export type LessonStage = 'intro' | 'playing' | 'challenge-done' | 'complete';
+
+interface LessonPlayerPanelProps {
+  title: string;
+  subtitle?: string;
+  icon: LessonIcon;
+  badgePiece: PieceCode;
+  stage: LessonStage;
+  challengeIndex: number;
+  totalChallenges: number;
+  coachMessage: string;
+  coachMood: CoachMood;
+  hintText?: string;
+  hintVisible: boolean;
+  soundEnabled: boolean;
+  accentHex: string;
+  keyTakeaways?: string[];
+  canShowSolution: boolean;
+  nextButtonLabel: string;
+  onBack: () => void;
+  onToggleSound: () => void;
+  onToggleHint: () => void;
+  onShowSolution: () => void;
+  onRetry: () => void;
+  onPrimaryAction: () => void;
+}
+
+export const LessonPlayerPanel: React.FC<LessonPlayerPanelProps> = ({
+  title,
+  subtitle,
+  icon,
+  stage,
+  challengeIndex,
+  totalChallenges,
+  coachMessage,
+  coachMood,
+  hintText,
+  hintVisible,
+  soundEnabled,
+  accentHex,
+  keyTakeaways = [],
+  canShowSolution,
+  nextButtonLabel,
+  onBack,
+  onToggleSound,
+  onToggleHint,
+  onShowSolution,
+  onRetry,
+  onPrimaryAction,
+}) => {
+  const completedCount =
+    stage === 'complete'
+      ? totalChallenges
+      : stage === 'challenge-done'
+      ? challengeIndex + 1
+      : stage === 'intro'
+      ? 0
+      : challengeIndex;
+
+  const progressPct = totalChallenges > 0 ? Math.min(100, (completedCount / totalChallenges) * 100) : 0;
+
+  return (
+    <div className="flex flex-col h-full min-h-0 bg-[#262421] border-l border-white/10 overflow-hidden">
+      {/* Top Bar */}
+      <div className="shrink-0 px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2 bg-[#21201d]">
+        <button
+          type="button"
+          onClick={onBack}
+          className="w-9 h-9 rounded-lg hover:bg-white/10 text-[#b0ada8] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+          title="Back to Learn path"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+
+        <div className="flex items-center gap-2 min-w-0">
+          <GraduationCap className="w-5 h-5 text-sky-400 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="font-display text-base sm:text-lg font-extrabold text-white truncate leading-tight">
+              {title}
+            </h1>
+            {subtitle && (
+              <div className="text-[11px] font-bold truncate" style={{ color: accentHex }}>
+                {subtitle}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onToggleSound}
+          className="w-9 h-9 rounded-lg hover:bg-white/10 text-[#b0ada8] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+          title="Toggle Lesson Audio"
+        >
+          {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+        </button>
+      </div>
+
+      {/* Main Content */}
+      <div className="flex-1 overflow-y-auto custom-scroll p-5 flex flex-col gap-5">
+        {/* Coach Avatar + White Speech Bubble */}
+        <div className="flex items-start gap-3.5">
+          <CoachAvatar mood={coachMood} size={68} className="mt-1" />
+          <div className="coach-bubble flex-1 px-4 py-3.5 text-[14px] sm:text-[15px] font-semibold leading-relaxed">
+            {coachMessage}
+          </div>
+        </div>
+
+        {/* Hint Box */}
+        {hintVisible && hintText && stage === 'playing' && (
+          <div className="rounded-xl bg-amber-500/12 border border-amber-400/35 px-4 py-3 flex items-start gap-2.5 animate-modal-in">
+            <Lightbulb className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+            <div className="text-xs sm:text-sm text-amber-100 leading-relaxed">
+              <strong className="text-amber-300">Hint: </strong>
+              {hintText}
+            </div>
+          </div>
+        )}
+
+        {/* Challenge Progress Bar with Isometric Diamond Badge */}
+        <div className="mt-1">
+          <div className="flex items-center justify-between text-sm font-extrabold text-white mb-2">
+            <span>
+              Challenge {Math.min(totalChallenges, stage === 'intro' ? 1 : challengeIndex + 1)}/{totalChallenges}
+            </span>
+            <span className="text-xs text-[#b0ada8] font-bold">
+              {Math.round(progressPct)}%
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="flex-1 h-4 rounded-full bg-[#3c3a37] overflow-hidden p-[2px]">
+              <div
+                className="h-full rounded-full bg-[#81b64c] transition-all duration-300 ease-out"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+
+            <div className="relative w-9 h-9 flex items-center justify-center shrink-0">
+              <div
+                className="absolute inset-0 rotate-45 rounded-[7px] border-2"
+                style={{
+                  backgroundColor: stage === 'complete' ? '#81b64c' : '#3c3a37',
+                  borderColor: stage === 'complete' ? '#d9f99d' : 'rgba(255,255,255,0.2)',
+                }}
+              />
+              <PathIcon
+                icon={icon}
+                className={`relative z-10 w-4 h-4 ${stage === 'complete' ? 'text-white' : 'text-white/75'}`}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Utility Controls (Hint / Solution / Retry) */}
+        {stage === 'playing' && (
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={onToggleHint}
+              disabled={!hintText}
+              className="btn-3d-dark py-2.5 px-2 text-xs flex items-center justify-center gap-1.5 disabled:opacity-40"
+            >
+              <Lightbulb className="w-3.5 h-3.5 text-amber-300" />
+              Hint
+            </button>
+            <button
+              type="button"
+              onClick={onShowSolution}
+              disabled={!canShowSolution}
+              className="btn-3d-dark py-2.5 px-2 text-xs flex items-center justify-center gap-1.5 disabled:opacity-40"
+            >
+              <Eye className="w-3.5 h-3.5 text-sky-300" />
+              Show
+            </button>
+            <button
+              type="button"
+              onClick={onRetry}
+              className="btn-3d-dark py-2.5 px-2 text-xs flex items-center justify-center gap-1.5"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-[#d6d3ce]" />
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* Key Takeaways Card on Intro or Completion */}
+        {(stage === 'intro' || stage === 'complete') && keyTakeaways.length > 0 && (
+          <div className="rounded-xl bg-[#2d2b28] border border-white/10 p-4">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-[#95c95e] mb-2.5 flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              Key Takeaways
+            </div>
+            <ul className="space-y-2">
+              {keyTakeaways.map((tip, idx) => (
+                <li key={idx} className="text-xs sm:text-[13px] text-white/85 leading-relaxed flex gap-2">
+                  <span className="text-[#81b64c] font-bold">•</span>
+                  <span>{tip}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+
+      {/* Primary Bottom CTA */}
+      <div className="shrink-0 p-4 bg-[#1f1e1b] border-t border-white/10">
+        {stage !== 'playing' ? (
+          <button
+            type="button"
+            onClick={onPrimaryAction}
+            className="btn-3d-green w-full py-3.5 text-base flex items-center justify-center gap-2"
+          >
+            <span>{nextButtonLabel}</span>
+            <ArrowRight className="w-5 h-5" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled
+            className="btn-3d-dark w-full py-3.5 text-sm opacity-60 cursor-default"
+          >
+            Make your move on the board...
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
