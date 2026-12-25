@@ -472,9 +472,19 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
       : 'Back to Learn Path';
 
   return (
-    <div className="flex-1 h-full min-h-0 grid grid-cols-1 lg:grid-cols-[1fr_410px] grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] overflow-hidden">
-      {/* Center Interactive Board */}
-      <div className="flex items-center justify-center p-2 sm:p-4 lg:p-6 min-h-0 overflow-hidden bg-[#302e2b]">
+    <div
+      className={`flex-1 h-full min-h-0 grid grid-cols-1 lg:grid-cols-[1fr_410px] ${
+        stage === 'complete'
+          ? 'grid-rows-[minmax(0,1fr)]'
+          : 'grid-rows-[auto_minmax(0,1fr)]'
+      } lg:grid-rows-[minmax(0,1fr)] overflow-hidden`}
+    >
+      {/* Center Interactive Board — hidden on mobile completion so the celebration card + Coach Alex + Key Takeaways fill the screen cleanly */}
+      <div
+        className={`${
+          stage === 'complete' ? 'hidden lg:flex' : 'flex'
+        } items-center justify-center p-2 sm:p-4 lg:p-6 min-h-0 overflow-hidden bg-[#302e2b]`}
+      >
         <ChessBoard
           maxWidthClass="max-w-[min(340px,42dvh)] sm:max-w-[min(440px,50dvh)] lg:max-w-[min(620px,calc(100dvh-80px))]"
           fen={fen}
@@ -522,6 +532,8 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
         subtitle={session.subtitle}
         icon={session.icon}
         badgePiece={session.badgePiece}
+        xp={session.xp}
+        isGraduation={session.kind === 'graduation'}
         stage={stage}
         challengeIndex={challengeIndex}
         totalChallenges={session.challenges.length}
@@ -553,6 +565,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
         }
         onShowSolution={handleShowSolution}
         onRetry={() => loadChallenge(challengeIndex)}
+        onRestartLesson={() => loadChallenge(0)}
         onPrimaryAction={handlePrimaryAction}
       />
     </div>

@@ -304,33 +304,35 @@ export function App() {
         )}
       </main>
 
-      {/* Mobile Bottom Nav */}
-      <nav className="md:hidden shrink-0 bg-[#21201d] border-t border-white/10 grid grid-cols-5 h-14">
-        {navItems.map((item) => {
-          const active = view === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleNavigate(item.id)}
-              className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold cursor-pointer ${
-                active ? 'text-[#81b64c]' : 'text-[#b0ada8]'
-              }`}
-            >
-              {item.icon}
-              {item.label}
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          onClick={() => setSettingsOpen(true)}
-          className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-[#b0ada8] cursor-pointer"
-        >
-          <Settings className="w-5 h-5" />
-          Settings
-        </button>
-      </nav>
+      {/* Mobile Bottom Nav — hidden inside active lesson player for maximum focus & breathing room */}
+      {!(view === 'learn' && activeSession) && (
+        <nav className="md:hidden shrink-0 bg-[#21201d] border-t border-white/10 grid grid-cols-5 h-14">
+          {navItems.map((item) => {
+            const active = view === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleNavigate(item.id)}
+                className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold cursor-pointer ${
+                  active ? 'text-[#81b64c]' : 'text-[#b0ada8]'
+                }`}
+              >
+                {item.icon}
+                {item.label}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-[#b0ada8] cursor-pointer"
+          >
+            <Settings className="w-5 h-5" />
+            Settings
+          </button>
+        </nav>
+      )}
 
       {/* Settings Modal */}
       {settingsOpen && (
