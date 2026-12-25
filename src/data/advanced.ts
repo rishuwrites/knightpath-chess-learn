@@ -261,8 +261,8 @@ export const ADVANCED_LESSONS: Lesson[] = [
       {
         id: 'adv-def-1',
         fen: '4r1k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 1',
-        prompt: 'Black threatens back-rank checkmate with ...Re1#! Create breathing room ("luft") for your king immediately!',
-        hint: 'Push h2-h3 or g2-g3.',
+        prompt: 'Black threatens ...Re1 on the back rank! Create breathing room ("luft") for your king right away.',
+        hint: 'Push h2-h3 or g2-g3 (or step Kf1) to stop the back-rank threat.',
         solution: [{ move: 'h2h3', altMoves: ['g2g3', 'f2f3', 'g1f1'] }],
         expectOutcome: 'any',
         successText: 'King safe with an escape square!',
@@ -647,12 +647,12 @@ export const ADVANCED_LESSONS: Lesson[] = [
       },
       {
         id: 'ape-2',
-        fen: '4k3/p4ppp/8/8/8/8/P4PPP/4R1K1 w - - 0 1',
-        prompt: 'Activate your rook up the open e-file!',
-        hint: 'Play Re4, Rb1, or Re7+!',
-        solution: [{ move: 'e1b1', altMoves: ['e1e7', 'e1e4'] }],
+        fen: '6k1/p4ppp/8/8/8/8/P4PPP/4R1K1 w - - 0 1',
+        prompt: 'Activate your rook straight down the open e-file!',
+        hint: 'Play Re7 or Re8+ (watch the back-rank threat!).',
+        solution: [{ move: 'e1e7', altMoves: ['e1e8', 'e1e4', 'e1e5', 'e1e6'] }],
         expectOutcome: 'any',
-        successText: 'Active rook ready to invade!',
+        successText: 'Active rook invading the 7th rank!',
       },
       {
         id: 'ape-3',

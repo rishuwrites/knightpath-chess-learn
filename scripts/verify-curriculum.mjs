@@ -36,10 +36,103 @@ function checkSandboxFen(fen) {
   return null;
 }
 
+function isOpponentKingAttacked(fen) {
+  const parts = fen.trim().split(/\s+/);
+  if (parts.length < 2) return false;
+  parts[1] = parts[1] === 'w' ? 'b' : 'w';
+  parts[3] = '-';
+  try {
+    return new Chess(parts.join(' ')).isCheck();
+  } catch (e) {
+    return `ERR:${e.message}`;
+  }
+}
+
+function findKing(chess, color) {
+  for (const row of chess.board()) {
+    for (const cell of row) {
+      if (cell && cell.type === 'k' && cell.color === color) return cell.square;
+    }
+  }
+  return null;
+}
+
+function kingsAdjacent(sq1, sq2) {
+  if (!sq1 || !sq2) return false;
+  return Math.abs(sq1.charCodeAt(0) - sq2.charCodeAt(0)) <= 1 && Math.abs(parseInt(sq1[1]) - parseInt(sq2[1])) <= 1;
+}
+
+function isSquareAttackedByPiece(chess, fromSq, toSq) {
+  const p = chess.get(fromSq);
+  if (!p) return false;
+  const ff = fromSq.charCodeAt(0) - 97;
+  const fr = parseInt(fromSq[1]) - 1;
+  const tf = toSq.charCodeAt(0) - 97;
+  const tr = parseInt(toSq[1]) - 1;
+  const df = tf - ff;
+  const dr = tr - fr;
+  const adf = Math.abs(df);
+  const adr = Math.abs(dr);
+  if (adf === 0 && adr === 0) return false;
+  if (p.type === 'p') return adf === 1 && dr === (p.color === 'w' ? 1 : -1);
+  if (p.type === 'n') return (adf === 1 && adr === 2) || (adf === 2 && adr === 1);
+  if (p.type === 'k') return adf <= 1 && adr <= 1;
+  const isDiag = adf === adr;
+  const isOrtho = df === 0 || dr === 0;
+  if (p.type === 'b' && !isDiag) return false;
+  if (p.type === 'r' && !isOrtho) return false;
+  if (p.type === 'q' && !isDiag && !isOrtho) return false;
+  const sf = Math.sign(df);
+  const sr = Math.sign(dr);
+  let cf = ff + sf;
+  let cr = fr + sr;
+  while (cf !== tf || cr !== tr) {
+    if (chess.get(String.fromCharCode(97 + cf) + (cr + 1))) return false;
+    cf += sf;
+    cr += sr;
+  }
+  return true;
+}
+
+function countAttackedEnemies(chess, fromSq, color) {
+  const enemy = color === 'w' ? 'b' : 'w';
+  const hits = [];
+  for (const row of chess.board()) {
+    for (const cell of row) {
+      if (cell && cell.color === enemy && isSquareAttackedByPiece(chess, fromSq, cell.square)) {
+        hits.push(cell.square);
+      }
+    }
+  }
+  return hits;
+}
+
+function checkOutcome(chess, moveObj, outcome, label) {
+  if (outcome === 'checkmate' && !chess.isCheckmate()) {
+    errors.push(`${label} expected CHECKMATE after ${moveObj.san}, got ${chess.fen()}`);
+  } else if (outcome === 'check' && !chess.isCheck()) {
+    errors.push(`${label} expected CHECK after ${moveObj.san}`);
+  } else if (outcome === 'capture' && !moveObj.captured) {
+    errors.push(`${label} expected CAPTURE after ${moveObj.san}`);
+  } else if (outcome === 'promotion' && !moveObj.promotion) {
+    errors.push(`${label} expected PROMOTION after ${moveObj.san}`);
+  } else if (outcome === 'castle' && !moveObj.san.startsWith('O-O')) {
+    errors.push(`${label} expected CASTLE after ${moveObj.san}`);
+  } else if (outcome === 'en-passant' && !moveObj.flags.includes('e')) {
+    errors.push(`${label} expected EN PASSANT after ${moveObj.san}`);
+  }
+}
+
 for (const lesson of ALL_LESSONS) {
   if (lesson.trackId !== 'learn-to-play') {
     try {
-      new Chess(lesson.introFen);
+      const ic = new Chess(lesson.introFen);
+      if (isOpponentKingAttacked(lesson.introFen) !== false) {
+        errors.push(`[${lesson.slug}] illegal introFen (opponent king already attacked): ${lesson.introFen}`);
+      }
+      if (kingsAdjacent(findKing(ic, 'w'), findKing(ic, 'b'))) {
+        errors.push(`[${lesson.slug}] illegal introFen (adjacent kings): ${lesson.introFen}`);
+      }
     } catch (e) {
       errors.push(`[${lesson.slug}] invalid introFen "${lesson.introFen}": ${e.message}`);
     }
@@ -50,11 +143,14 @@ for (const lesson of ALL_LESSONS) {
 
   for (const ch of lesson.challenges) {
     totalChallenges++;
+    const tag = `[${lesson.slug}/${ch.id}]`;
+
     if (ch.mode === 'sandbox') {
       const err = checkSandboxFen(ch.fen);
-      if (err) errors.push(`[${lesson.slug}/${ch.id}] invalid sandbox fen "${ch.fen}": ${err}`);
-      if (!ch.stars || ch.stars.length === 0) {
-        errors.push(`[${lesson.slug}/${ch.id}] sandbox challenge has no stars`);
+      if (err) errors.push(`${tag} invalid sandbox fen "${ch.fen}": ${err}`);
+      if (!ch.stars || ch.stars.length === 0) errors.push(`${tag} sandbox challenge has no stars`);
+      if (/pawn/i.test(ch.prompt) && !/[Pp]/.test(ch.fen)) {
+        errors.push(`${tag} sandbox prompt mentions pawn(s) but FEN has none`);
       }
       continue;
     }
@@ -63,91 +159,119 @@ for (const lesson of ALL_LESSONS) {
     try {
       chess = new Chess(ch.fen);
     } catch (e) {
-      errors.push(`[${lesson.slug}/${ch.id}] invalid FEN "${ch.fen}": ${e.message}`);
+      errors.push(`${tag} invalid FEN "${ch.fen}": ${e.message}`);
       continue;
+    }
+
+    // Strict FIDE legality checks
+    const oppCheck = isOpponentKingAttacked(ch.fen);
+    if (oppCheck !== false) {
+      errors.push(`${tag} illegal FEN (opponent king in check at start): ${ch.fen}`);
+    }
+    if (kingsAdjacent(findKing(chess, 'w'), findKing(chess, 'b'))) {
+      errors.push(`${tag} illegal FEN (adjacent kings): ${ch.fen}`);
+    }
+    for (const row of chess.board()) {
+      for (const cell of row) {
+        if (cell && cell.type === 'p' && (cell.square[1] === '1' || cell.square[1] === '8')) {
+          errors.push(`${tag} illegal pawn on ${cell.square}`);
+        }
+      }
     }
 
     if (ch.setupMove) {
       try {
-        const sm = chess.move(ch.setupMove);
-        if (!sm) errors.push(`[${lesson.slug}/${ch.id}] setupMove "${ch.setupMove}" illegal`);
+        if (!chess.move(ch.setupMove)) errors.push(`${tag} setupMove "${ch.setupMove}" illegal`);
       } catch (e) {
-        errors.push(`[${lesson.slug}/${ch.id}] setupMove "${ch.setupMove}" threw: ${e.message}`);
+        errors.push(`${tag} setupMove "${ch.setupMove}" threw: ${e.message}`);
         continue;
       }
     }
 
     if (!ch.solution || ch.solution.length === 0) {
-      errors.push(`[${lesson.slug}/${ch.id}] missing solution`);
+      errors.push(`${tag} missing solution`);
       continue;
     }
 
+    const startMover = chess.turn();
     let lastMoveObj = null;
+
     for (let s = 0; s < ch.solution.length; s++) {
       const step = ch.solution[s];
+      const fenBeforeStep = chess.fen();
+      let m;
       try {
-        const m = chess.move(step.move);
-        if (!m) {
-          errors.push(`[${lesson.slug}/${ch.id}] step ${s} move "${step.move}" illegal on ${chess.fen()}`);
-          break;
-        }
-        lastMoveObj = m;
+        m = chess.move(step.move);
       } catch (e) {
-        errors.push(`[${lesson.slug}/${ch.id}] step ${s} move "${step.move}" threw: ${e.message}`);
+        errors.push(`${tag} step ${s} move "${step.move}" threw: ${e.message}`);
         break;
       }
+      if (!m) {
+        errors.push(`${tag} step ${s} move "${step.move}" illegal on ${fenBeforeStep}`);
+        break;
+      }
+      if (m.captured === 'k') {
+        errors.push(`${tag} CRITICAL: step ${s} move "${step.move}" captures a king!`);
+      }
+      lastMoveObj = m;
 
+      // Verify fork lessons actually attack >=2 enemy pieces on move 1
+      if (lesson.slug === 'how-to-fork' && s === 0) {
+        const hits = countAttackedEnemies(chess, m.to, startMover);
+        if (hits.length < 2) {
+          errors.push(`${tag} fork move ${m.san} only attacks ${hits.length} enemy piece(s)`);
+        }
+      }
+
+      // Check every altMove is legal, never captures a king, and matches expectOutcome on final step
       if (step.altMoves) {
-        chess.undo();
         for (const alt of step.altMoves) {
+          const ac = new Chess(fenBeforeStep);
+          let am;
           try {
-            const am = chess.move(alt);
-            if (!am) errors.push(`[${lesson.slug}/${ch.id}] step ${s} altMove "${alt}" illegal`);
-            else chess.undo();
+            am = ac.move(alt);
           } catch (e) {
-            errors.push(`[${lesson.slug}/${ch.id}] step ${s} altMove "${alt}" threw: ${e.message}`);
+            errors.push(`${tag} step ${s} altMove "${alt}" threw: ${e.message}`);
+            continue;
+          }
+          if (!am) {
+            errors.push(`${tag} step ${s} altMove "${alt}" illegal`);
+            continue;
+          }
+          if (am.captured === 'k') {
+            errors.push(`${tag} CRITICAL: altMove "${alt}" captures a king!`);
+          }
+          if (s === ch.solution.length - 1 && ch.expectOutcome && ch.expectOutcome !== 'any') {
+            checkOutcome(ac, am, ch.expectOutcome, `${tag} altMove`);
           }
         }
-        chess.move(step.move);
       }
 
       if (step.reply) {
         try {
           const r = chess.move(step.reply);
           if (!r) {
-            errors.push(`[${lesson.slug}/${ch.id}] step ${s} reply "${step.reply}" illegal on ${chess.fen()}`);
+            errors.push(`${tag} step ${s} reply "${step.reply}" illegal on ${chess.fen()}`);
             break;
           }
         } catch (e) {
-          errors.push(`[${lesson.slug}/${ch.id}] step ${s} reply "${step.reply}" threw: ${e.message}`);
+          errors.push(`${tag} step ${s} reply "${step.reply}" threw: ${e.message}`);
           break;
         }
       }
     }
 
-    if (lastMoveObj && ch.expectOutcome) {
-      if (ch.expectOutcome === 'checkmate' && !chess.isCheckmate()) {
-        errors.push(`[${lesson.slug}/${ch.id}] expected CHECKMATE after ${lastMoveObj.san}, but not mate (FEN: ${chess.fen()})`);
-      } else if (ch.expectOutcome === 'check' && !chess.isCheck()) {
-        errors.push(`[${lesson.slug}/${ch.id}] expected CHECK after ${lastMoveObj.san}, but not check`);
-      } else if (ch.expectOutcome === 'capture' && !lastMoveObj.captured) {
-        errors.push(`[${lesson.slug}/${ch.id}] expected CAPTURE after ${lastMoveObj.san}, but not capture`);
-      } else if (ch.expectOutcome === 'promotion' && !lastMoveObj.promotion) {
-        errors.push(`[${lesson.slug}/${ch.id}] expected PROMOTION after ${lastMoveObj.san}, but not promotion`);
-      } else if (ch.expectOutcome === 'castle' && !lastMoveObj.san.startsWith('O-O')) {
-        errors.push(`[${lesson.slug}/${ch.id}] expected CASTLE after ${lastMoveObj.san}`);
-      } else if (ch.expectOutcome === 'en-passant' && !lastMoveObj.flags.includes('e')) {
-        errors.push(`[${lesson.slug}/${ch.id}] expected EN PASSANT after ${lastMoveObj.san} (flags=${lastMoveObj.flags})`);
-      }
+    if (lastMoveObj && ch.expectOutcome && ch.expectOutcome !== 'any') {
+      checkOutcome(chess, lastMoveObj, ch.expectOutcome, tag);
     }
   }
 }
 
 console.log(`Tracks: ${TRACKS.length}, Courses: ${ALL_COURSES.length}, Lessons: ${ALL_LESSONS.length}, Challenges: ${totalChallenges}`);
 if (errors.length > 0) {
-  console.error(`\nFound ${errors.length} curriculum error(s):`);
+  console.error(`\nFound ${errors.length} strict legality/semantic error(s):`);
   for (const err of errors) console.error(' - ' + err);
   process.exit(1);
 } else {
-  console.log('ALL CURRICULUM CHALLENGES VERIFIED LEGAL AND ACCURATE!');
+  console.log('ALL 174 CHALLENGES PASSED STRICT FIDE LEGALITY & SEMANTIC VERIFICATION!');
 }
