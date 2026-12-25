@@ -1,5 +1,4 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Settings } from 'lucide-react';
 import type {
   ArrowColor,
   BoardArrow,
@@ -117,7 +116,6 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   onSelectPromotion,
   onCancelPromotion,
   completionOverlay = null,
-  onOpenSettings,
   maxWidthClass = 'max-w-[660px]',
 }) => {
   const boardRef = useRef<HTMLDivElement>(null);
@@ -525,17 +523,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
           </div>
         )}
 
-        {/* Board Settings Icon */}
-        {onOpenSettings && (
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            title="Board settings"
-            className="hidden sm:flex absolute top-2 right-2 z-30 w-8 h-8 rounded-md bg-black/45 hover:bg-black/70 text-white/85 items-center justify-center transition-colors cursor-pointer"
-          >
-            <Settings className="w-4 h-4" />
-          </button>
-        )}
+        {/* Board Settings Icon removed from h8 so the entire 8x8 board stays unobstructed */}
       </div>
 
       {/* Floating dragged piece */}

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
-import { FlipVertical, RotateCcw, Undo2 } from 'lucide-react';
+import { FlipVertical, RotateCcw, Settings, Undo2 } from 'lucide-react';
 import type { BoardThemeId, PieceCode } from '../types/curriculum';
 import { ChessBoard } from './ChessBoard';
 import { CoachAvatar } from './CoachAvatar';
@@ -174,9 +174,19 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       </div>
 
       <div className="flex flex-col h-full bg-[#262421] border-l border-white/10">
-        <div className="px-5 py-4 border-b border-white/10 bg-[#21201d]">
-          <h1 className="font-display text-lg font-extrabold text-white">Practice vs. Coach</h1>
-          <p className="text-xs text-[#95c95e] font-bold mt-0.5">{statusText}</p>
+        <div className="px-5 py-4 border-b border-white/10 bg-[#21201d] flex items-center justify-between gap-2">
+          <div>
+            <h1 className="font-display text-lg font-extrabold text-white">Practice vs. Coach</h1>
+            <p className="text-xs text-[#95c95e] font-bold mt-0.5">{statusText}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="w-9 h-9 rounded-lg hover:bg-white/10 text-[#b0ada8] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+            title="Board Settings"
+          >
+            <Settings className="w-5 h-5" />
+          </button>
         </div>
 
         <div className="p-4 lg:p-5 flex-1 overflow-y-auto custom-scroll space-y-4">

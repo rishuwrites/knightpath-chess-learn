@@ -9,6 +9,7 @@ import {
   MessageSquareText,
   MicOff,
   RotateCcw,
+  Settings,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -44,6 +45,7 @@ interface LessonPlayerPanelProps {
   onToggleSound: () => void;
   onToggleVoice: () => void;
   onReplayVoice: () => void;
+  onOpenSettings?: () => void;
   onToggleHint: () => void;
   onShowSolution: () => void;
   onRetry: () => void;
@@ -75,6 +77,7 @@ export const LessonPlayerPanel: React.FC<LessonPlayerPanelProps> = ({
   onToggleSound,
   onToggleVoice,
   onReplayVoice,
+  onOpenSettings,
   onToggleHint,
   onShowSolution,
   onRetry,
@@ -152,6 +155,16 @@ export const LessonPlayerPanel: React.FC<LessonPlayerPanelProps> = ({
           >
             {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
           </button>
+          {onOpenSettings && (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="w-9 h-9 rounded-lg hover:bg-white/10 text-[#b0ada8] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              title="Board Settings"
+            >
+              <Settings className="w-5 h-5" />
+            </button>
+          )}
         </div>
       </div>
 

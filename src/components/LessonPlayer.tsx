@@ -911,6 +911,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
         onToggleSound={onToggleSound}
         onToggleVoice={onToggleVoice}
         onReplayVoice={replaySpeech}
+        onOpenSettings={onOpenSettings}
         onToggleHint={handleToggleHint}
         onShowSolution={handleShowSolution}
         onRetry={() => loadChallenge(challengeIndex)}
