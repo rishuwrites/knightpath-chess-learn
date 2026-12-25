@@ -4,7 +4,14 @@
 // Zero external API keys or audio downloads required — works offline!
 
 interface CapTTSPlugin {
-  speak: (opts: { text: string; lang?: string; rate?: number; pitch?: number; volume?: number }) => Promise<void>;
+  speak: (opts: {
+    text: string;
+    lang?: string;
+    rate?: number;
+    pitch?: number;
+    volume?: number;
+    category?: string;
+  }) => Promise<void>;
   stop: () => Promise<void>;
 }
 
@@ -47,6 +54,7 @@ class VoiceEngine {
   private preferredVoice: SpeechSynthesisVoice | null = null;
   private speakingListeners = new Set<(speaking: boolean) => void>();
   private currentSpeaking = false;
+  private speakSeq = 0;
 
   constructor() {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -95,32 +103,64 @@ class VoiceEngine {
       voices[0];
   }
 
+  private speakNative(cap: CapTTSPlugin, clean: string, seq: number, isRetry = false) {
+    console.log(`[KnightPath Voice] Native TTS speak${isRetry ? ' (retry)' : ''}: ${clean.slice(0, 60)}`);
+    this.setSpeaking(true);
+    cap
+      .speak({
+        text: clean,
+        lang: 'en-US',
+        rate: 0.98,
+        pitch: 1.0,
+        volume: 1.0,
+        category: 'ambient',
+      })
+      .then(() => {
+        if (this.speakSeq === seq) this.setSpeaking(false);
+      })
+      .catch((err) => {
+        console.warn('[KnightPath Voice] Native TTS error:', err);
+        if (!isRetry && this.speakSeq === seq) {
+          setTimeout(() => {
+            if (this.speakSeq === seq) this.speakNative(cap, clean, seq, true);
+          }, 350);
+        } else if (this.speakSeq === seq) {
+          this.setSpeaking(false);
+        }
+      });
+  }
+
   public speak(text: string, force = false) {
     if (!force && !this.enabled) return;
     const clean = sanitizeForSpeech(text);
     if (!clean) return;
 
-    this.stop();
+    this.speakSeq += 1;
+    const seq = this.speakSeq;
 
     const cap = getCapTTS();
     if (cap) {
-      this.setSpeaking(true);
       cap
-        .speak({
-          text: clean,
-          lang: 'en-US',
-          rate: 0.98,
-          pitch: 1.0,
-          volume: 1.0,
-        })
+        .stop()
         .catch(() => {})
-        .finally(() => this.setSpeaking(false));
+        .finally(() => {
+          if (this.speakSeq === seq) this.speakNative(cap, clean, seq);
+        });
       return;
+    }
+
+    // Warn once in logcat if running inside native Android without registered TTS plugin
+    const isNative =
+      typeof window !== 'undefined' &&
+      !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
+    if (isNative) {
+      console.warn('[KnightPath Voice] Running native without Capacitor TextToSpeech plugin registered!');
     }
 
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
 
     try {
+      window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(clean);
       utter.lang = 'en-US';
       utter.rate = 0.98;
@@ -129,9 +169,15 @@ class VoiceEngine {
       if (!this.preferredVoice) this.pickVoice();
       if (this.preferredVoice) utter.voice = this.preferredVoice;
 
-      utter.onstart = () => this.setSpeaking(true);
-      utter.onend = () => this.setSpeaking(false);
-      utter.onerror = () => this.setSpeaking(false);
+      utter.onstart = () => {
+        if (this.speakSeq === seq) this.setSpeaking(true);
+      };
+      utter.onend = () => {
+        if (this.speakSeq === seq) this.setSpeaking(false);
+      };
+      utter.onerror = () => {
+        if (this.speakSeq === seq) this.setSpeaking(false);
+      };
 
       window.speechSynthesis.speak(utter);
     } catch {
@@ -140,6 +186,7 @@ class VoiceEngine {
   }
 
   public stop() {
+    this.speakSeq += 1;
     const cap = getCapTTS();
     if (cap) {
       cap.stop().catch(() => {});

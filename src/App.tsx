@@ -164,7 +164,7 @@ export function App() {
   ];
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col md:flex-row bg-[#302e2b] text-[#f5f5f5]">
+    <div className="h-[100dvh] w-[100dvw] overflow-hidden flex flex-col md:flex-row bg-[#21201d] text-[#f5f5f5] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       {/* Left Vertical Navigation Rail (Desktop) */}
       <aside className="hidden md:flex flex-col w-[164px] shrink-0 bg-[#21201d] border-r border-white/8 py-4 px-2.5 select-none">
         {/* Brand Logo */}

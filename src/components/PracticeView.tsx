@@ -147,9 +147,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
   return (
     <div className="flex-1 h-full min-h-0 grid grid-cols-1 lg:grid-cols-[1fr_390px] grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] overflow-hidden">
-      <div className="flex items-center justify-center p-2.5 sm:p-4 lg:p-6 min-h-0 overflow-hidden">
+      <div className="flex items-center justify-center p-2 sm:p-4 lg:p-6 min-h-0 overflow-hidden bg-[#302e2b]">
         <ChessBoard
-          maxWidthClass="max-w-[min(340px,46vh)] sm:max-w-[min(460px,52vh)] lg:max-w-[min(620px,calc(100vh-80px))]"
+          maxWidthClass="max-w-[min(340px,42dvh)] sm:max-w-[min(440px,50dvh)] lg:max-w-[min(620px,calc(100dvh-80px))]"
           fen={fen}
           orientation={orientation}
           boardTheme={boardTheme}

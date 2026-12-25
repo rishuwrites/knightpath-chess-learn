@@ -36,11 +36,93 @@ jobs:
       - name: Build web dist
         run: npm run build
 
-      - name: Install Capacitor & scaffold Android project
+      - name: Install Capacitor & TTS plugin (registered in package.json for cap sync)
         run: |
-          npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor-community/text-to-speech@6.1.0
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor-community/text-to-speech@6.1.0
           npx cap add android
           npx cap sync android
+          echo "=== Registered Capacitor Plugins ==="
+          cat android/app/src/main/assets/capacitor.plugins.json
+          grep -q "TextToSpeech" android/app/src/main/assets/capacitor.plugins.json || (echo "ERROR: TextToSpeech plugin was NOT registered!" && exit 1)
+
+      - name: Configure AndroidManifest (portrait lock + Android 11-16 TTS queries)
+        run: |
+          python3 - <<'EOF'
+          p = "android/app/src/main/AndroidManifest.xml"
+          with open(p, "r", encoding="utf-8") as f:
+              xml = f.read()
+          # Lock phone APK cleanly to portrait (like Chess.com mobile)
+          if 'android:screenOrientation=' not in xml:
+              xml = xml.replace(
+                  'android:name=".MainActivity"',
+                  'android:name=".MainActivity"\n            android:screenOrientation="portrait"'
+              )
+          # Ensure Android 11-16 package visibility for Google / system TTS engines
+          if 'TTS_SERVICE' not in xml:
+              queries = """    <queries>
+                  <intent>
+                      <action android:name="android.intent.action.TTS_SERVICE" />
+                  </intent>
+              </queries>
+          </manifest>"""
+              xml = xml.replace("</manifest>", queries)
+          with open(p, "w", encoding="utf-8") as f:
+              f.write(xml)
+          print(xml)
+          EOF
+
+      - name: Fix Android 15/16 edge-to-edge system bar & camera cutout insets in MainActivity
+        run: |
+          mkdir -p android/app/src/main/java/com/rishuwrites/knightpath
+          cat <<'EOF' > android/app/src/main/java/com/rishuwrites/knightpath/MainActivity.java
+          package com.rishuwrites.knightpath;
+
+          import android.graphics.Color;
+          import android.os.Bundle;
+          import android.view.View;
+          import android.view.Window;
+          import androidx.core.graphics.Insets;
+          import androidx.core.view.ViewCompat;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  int darkBg = Color.parseColor("#21201D");
+                  Window window = getWindow();
+                  window.setStatusBarColor(darkBg);
+                  window.setNavigationBarColor(darkBg);
+                  window.getDecorView().setBackgroundColor(darkBg);
+
+                  WindowInsetsControllerCompat controller =
+                      WindowCompat.getInsetsController(window, window.getDecorView());
+                  if (controller != null) {
+                      controller.setAppearanceLightStatusBars(false);
+                      controller.setAppearanceLightNavigationBars(false);
+                  }
+                  WindowCompat.setDecorFitsSystemWindows(window, false);
+
+                  // Pad app root cleanly around status bar, camera cutout, and 3-button / gesture nav bar
+                  View content = findViewById(android.R.id.content);
+                  if (content != null) {
+                      content.setBackgroundColor(darkBg);
+                      ViewCompat.setOnApplyWindowInsetsListener(content, (v, windowInsets) -> {
+                          Insets bars = windowInsets.getInsets(
+                              WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+                          );
+                          v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                          return WindowInsetsCompat.CONSUMED;
+                      });
+                      ViewCompat.requestApplyInsets(content);
+                  }
+              }
+          }
+          EOF
 
       - name: Copy app icon into Android launcher mipmaps
         run: |
@@ -73,7 +155,7 @@ jobs:
           tag_name: latest
           name: "KnightPath Chess Learn (Android APK)"
           body: |
-            Install **KnightPath-Chess-Learn.apk** directly on Android (all 4 tracks: Learn To Play, Beginner, Intermediate, Advanced — 58 lessons, 174 verified puzzles, Practice vs. Coach bot). Works 100% offline!
+            Install **KnightPath-Chess-Learn.apk** directly on Android (all 4 tracks: Learn To Play, Beginner, Intermediate, Advanced — 58 lessons, 174 FIDE-verified puzzles, native Android Coach Alex TTS voice narration, edge-to-edge safe-area layout fix, and Practice vs. Coach bot). Works offline!
 
             Web App (Laptop & Mobile): https://rishuwrites.github.io/knightpath-chess-learn/
           files: KnightPath-Chess-Learn.apk
