@@ -9,7 +9,7 @@ import {
   Swords,
   X,
 } from 'lucide-react';
-import type { Course, Lesson, TrackTheme, UserProgress } from '../types/curriculum';
+import type { Course, Lesson, PieceCode, TrackTheme, UserProgress } from '../types/curriculum';
 import { TRACKS } from '../data/curriculum';
 import { CoachAvatar } from './CoachAvatar';
 import { PathIcon } from './PathIcon';
@@ -25,7 +25,7 @@ interface LearnPathPanelProps {
   onNavigate: (view: 'learn' | 'library' | 'practice' | 'progress') => void;
 }
 
-const ZIGZAG_OFFSETS = [0, 56, 86, 56, 0, -56, -86, -56];
+const ZIGZAG_OFFSETS = [-72, 0, 72, 0];
 
 export const LearnPathPanel: React.FC<LearnPathPanelProps> = ({
   progress,
@@ -159,92 +159,104 @@ export const LearnPathPanel: React.FC<LearnPathPanelProps> = ({
                 <ChessPiece piece={course.sculpturePiece} />
               </div>
 
-              {/* Winding Diamond Tile Path */}
-              <div className="relative z-10 flex flex-col items-center gap-6">
+              {/* Winding Diamond Tile Path — crisp alternating diagonal checkerboard tiles with flanking chess piece sculptures */}
+              <div className="relative z-10 flex flex-col items-center gap-3">
                 {course.lessons.map((lesson, idx) => {
                   const offset = ZIGZAG_OFFSETS[idx % ZIGZAG_OFFSETS.length];
                   const isDone = completedSet.has(lesson.slug);
                   const isNext = nextLesson.slug === lesson.slug;
                   const isSelected = selectedLesson.slug === lesson.slug;
+                  const sidePiece: PieceCode | null =
+                    idx % 2 === 0
+                      ? (['wN', 'wB', 'wR', 'wQ', 'wP', 'wK'] as PieceCode[])[Math.floor(idx / 2) % 6]
+                      : null;
+                  const pieceSideOffset = offset < 0 ? 72 : -72;
 
                   return (
-                    <div
-                      key={lesson.slug}
-                      className="relative flex flex-col items-center"
-                      style={{ transform: `translateX(${offset}px)` }}
-                    >
-                      {/* Connector dotted line to next tile */}
-                      <div
-                        className="absolute top-[58px] w-1 h-7 rounded-full opacity-35 pointer-events-none"
-                        style={{ backgroundColor: isDone ? '#bef264' : track.tileBorderHex }}
-                      />
-
-                      {/* Floating "Next" speech-bubble tag on active lesson */}
-                      {isNext && (
-                        <div className="absolute -top-9 left-1/2 -translate-x-1/2 z-30 animate-float-bob pointer-events-none">
-                          <div className="px-3 py-1 rounded-md bg-white text-[#262421] text-[11px] font-extrabold shadow-lg whitespace-nowrap relative">
-                            Next
-                            <span className="absolute left-1/2 -bottom-1.5 -translate-x-1/2 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[6px] border-t-white" />
+                    <div key={lesson.slug} className="relative w-full flex items-center justify-center">
+                      {/* Decorative 3D-style piece sitting in opposite checkerboard diamond */}
+                      {sidePiece && (
+                        <div
+                          className="pointer-events-none absolute flex items-center justify-center w-[62px] h-[62px] opacity-85 drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)]"
+                          style={{ transform: `translateX(${pieceSideOffset}px)` }}
+                        >
+                          <div className="w-[52px] h-[52px]">
+                            <ChessPiece piece={sidePiece} />
                           </div>
                         </div>
                       )}
 
-                      <button
-                        ref={isNext ? activeTileRef : undefined}
-                        type="button"
-                        onMouseEnter={() => onPreviewLesson(lesson)}
-                        onClick={() => onOpenLesson(lesson)}
-                        className={`group relative flex items-center justify-center w-[62px] h-[62px] cursor-pointer focus:outline-none ${
-                          isNext ? 'animate-tile-glow' : ''
-                        }`}
-                        title={`${lesson.title} — ${lesson.summary}`}
+                      <div
+                        className="relative flex flex-col items-center"
+                        style={{ transform: `translateX(${offset}px)` }}
                       >
-                        {/* Isometric 3D Diamond */}
-                        <div
-                          className="absolute inset-0 rotate-45 rounded-[12px] transition-transform duration-150 group-hover:scale-105 group-active:scale-95"
-                          style={{
-                            backgroundColor: isDone ? '#6ca83b' : track.tileBgHex,
-                            transform: 'translateY(6px) rotate(45deg)',
-                            boxShadow: '0 8px 16px rgba(0,0,0,0.38)',
-                          }}
-                        />
-                        <div
-                          className="absolute inset-0 rotate-45 rounded-[12px] border-[2.5px] transition-transform duration-150 group-hover:scale-105 group-active:translate-y-[3px]"
-                          style={{
-                            background: isDone
-                              ? 'linear-gradient(135deg, #95c95e 0%, #6ba336 100%)'
-                              : isNext || isSelected
-                              ? `linear-gradient(135deg, ${track.tileBorderHex} 0%, ${track.tileTopHex} 55%, ${track.accentHex} 100%)`
-                              : `linear-gradient(135deg, ${track.tileTopHex} 0%, ${track.accentDarkHex} 100%)`,
-                            borderColor: isDone
-                              ? '#d9f99d'
-                              : isNext
-                              ? '#ffffff'
-                              : 'rgba(255,255,255,0.28)',
-                          }}
-                        />
-
-                        {/* Center Icon */}
-                        <div className="relative z-10 flex items-center justify-center">
-                          <PathIcon icon={lesson.icon} className="w-6 h-6 text-white drop-shadow" />
-                        </div>
-
-                        {/* Completed mini check badge */}
-                        {isDone && (
-                          <span className="absolute -top-1 -right-1 z-20 w-5 h-5 rounded-full bg-white text-[#45753c] flex items-center justify-center shadow">
-                            <Check className="w-3.5 h-3.5 stroke-[3]" />
-                          </span>
+                        {/* Floating "Next" speech-bubble tag on active lesson */}
+                        {isNext && (
+                          <div className="absolute -top-8 left-1/2 -translate-x-1/2 z-30 animate-float-bob pointer-events-none">
+                            <div className="px-2.5 py-0.5 rounded-md bg-white text-[#262421] text-[11px] font-extrabold shadow-lg whitespace-nowrap relative">
+                              Next
+                              <span className="absolute left-1/2 -bottom-1 -translate-x-1/2 w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[5px] border-t-white" />
+                            </div>
+                          </div>
                         )}
-                      </button>
 
-                      {/* Lesson Label */}
-                      <span
-                        className={`mt-3 text-[11px] font-bold px-2 py-0.5 rounded bg-black/45 backdrop-blur-[1px] text-center max-w-[140px] leading-tight ${
-                          isNext ? 'text-white' : 'text-white/80'
-                        }`}
-                      >
-                        {lesson.title}
-                      </span>
+                        <button
+                          ref={isNext ? activeTileRef : undefined}
+                          type="button"
+                          onMouseEnter={() => onPreviewLesson(lesson)}
+                          onClick={() => onOpenLesson(lesson)}
+                          className={`group relative flex items-center justify-center w-[64px] h-[64px] cursor-pointer focus:outline-none ${
+                            isNext ? 'animate-tile-glow' : ''
+                          }`}
+                          title={`${lesson.title} — ${lesson.summary}`}
+                        >
+                          {/* Isometric 3D Diamond */}
+                          <div
+                            className="absolute inset-0 rotate-45 rounded-[12px] transition-transform duration-150 group-hover:scale-105 group-active:scale-95"
+                            style={{
+                              backgroundColor: isDone ? '#6ca83b' : track.tileBgHex,
+                              transform: 'translateY(6px) rotate(45deg)',
+                              boxShadow: '0 8px 16px rgba(0,0,0,0.4)',
+                            }}
+                          />
+                          <div
+                            className="absolute inset-0 rotate-45 rounded-[12px] border-[2.5px] transition-transform duration-150 group-hover:scale-105 group-active:translate-y-[3px]"
+                            style={{
+                              background: isDone
+                                ? 'linear-gradient(135deg, #95c95e 0%, #6ba336 100%)'
+                                : isNext || isSelected
+                                ? `linear-gradient(135deg, ${track.tileBorderHex} 0%, ${track.tileTopHex} 55%, ${track.accentHex} 100%)`
+                                : `linear-gradient(135deg, ${track.tileTopHex} 0%, ${track.accentDarkHex} 100%)`,
+                              borderColor: isDone
+                                ? '#d9f99d'
+                                : isNext
+                                ? '#ffffff'
+                                : 'rgba(255,255,255,0.28)',
+                            }}
+                          />
+
+                          {/* Center Icon */}
+                          <div className="relative z-10 flex items-center justify-center">
+                            <PathIcon icon={lesson.icon} className="w-6 h-6 text-white drop-shadow" />
+                          </div>
+
+                          {/* Completed mini check badge */}
+                          {isDone && (
+                            <span className="absolute -top-1 -right-1 z-20 w-5 h-5 rounded-full bg-white text-[#45753c] flex items-center justify-center shadow">
+                              <Check className="w-3.5 h-3.5 stroke-[3]" />
+                            </span>
+                          )}
+                        </button>
+
+                        {/* Lesson Label */}
+                        <span
+                          className={`mt-2 text-[10.5px] font-bold px-2 py-0.5 rounded bg-black/50 backdrop-blur-[1px] text-center max-w-[130px] leading-tight ${
+                            isNext ? 'text-white' : 'text-white/85'
+                          }`}
+                        >
+                          {lesson.title}
+                        </span>
+                      </div>
                     </div>
                   );
                 })}

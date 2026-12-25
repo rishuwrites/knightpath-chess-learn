@@ -146,10 +146,19 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   };
 
   return (
-    <div className="flex-1 h-full min-h-0 grid grid-cols-1 lg:grid-cols-[1fr_390px] grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] overflow-hidden">
-      <div className="flex items-center justify-center p-2 sm:p-4 lg:p-6 min-h-0 overflow-hidden bg-[#302e2b]">
+    <div className="flex-1 h-full min-h-0 flex flex-col lg:grid lg:grid-cols-[1fr_390px] lg:grid-rows-[minmax(0,1fr)] overflow-hidden">
+      {/* Mobile Coach Header ABOVE the Board */}
+      <div className="flex lg:hidden items-center gap-2.5 px-3 py-2.5 bg-[#262421] border-b border-white/8 shrink-0">
+        <CoachAvatar mood={thinking ? 'thinking' : 'happy'} size={48} />
+        <div className="coach-bubble flex-1 px-3 py-2 text-[13px] font-semibold leading-snug">
+          {coachTip}
+        </div>
+      </div>
+
+      <div className="shrink-0 lg:flex-1 flex items-center justify-center lg:p-6 min-h-0 overflow-hidden bg-[#302e2b]">
         <ChessBoard
-          maxWidthClass="max-w-[min(340px,42dvh)] sm:max-w-[min(440px,50dvh)] lg:max-w-[min(620px,calc(100dvh-80px))]"
+          mobileEdgeToEdge
+          maxWidthClass="max-w-[min(100vw,54dvh)] lg:max-w-[min(620px,calc(100dvh-80px))]"
           fen={fen}
           orientation={orientation}
           boardTheme={boardTheme}
@@ -170,8 +179,8 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           <p className="text-xs text-[#95c95e] font-bold mt-0.5">{statusText}</p>
         </div>
 
-        <div className="p-5 flex-1 overflow-y-auto custom-scroll space-y-5">
-          <div className="flex items-start gap-3">
+        <div className="p-4 lg:p-5 flex-1 overflow-y-auto custom-scroll space-y-4">
+          <div className="hidden lg:flex items-start gap-3">
             <CoachAvatar mood={thinking ? 'thinking' : 'happy'} size={58} />
             <div className="coach-bubble flex-1 px-3.5 py-2.5 text-sm font-semibold">
               {coachTip}

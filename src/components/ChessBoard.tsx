@@ -79,8 +79,10 @@ interface ChessBoardProps {
   stars?: string[];
   lastMove?: { from: string; to: string } | null;
   checkSquare?: string | null;
+  correctBadgeSquare?: string | null;
   floatingBadge?: FloatingBadge | null;
   shake?: boolean;
+  mobileEdgeToEdge?: boolean;
   getLegalTargets?: (square: string) => string[];
   canSelectPiece?: (square: string, piece: PieceCode) => boolean;
   onMove?: (from: string, to: string, promotion?: 'q' | 'r' | 'b' | 'n') => void;
@@ -104,8 +106,10 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   stars = [],
   lastMove = null,
   checkSquare = null,
+  correctBadgeSquare = null,
   floatingBadge = null,
   shake = false,
+  mobileEdgeToEdge = false,
   getLegalTargets,
   canSelectPiece,
   onMove,
@@ -227,9 +231,9 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
         onPointerMove={handleBoardPointerMove}
         onPointerUp={handleBoardPointerUp}
         onPointerCancel={() => setDragging(null)}
-        className={`relative w-full aspect-square rounded-[4px] overflow-hidden shadow-[0_14px_38px_rgba(0,0,0,0.45)] touch-none ${
-          shake ? 'animate-shake-x' : ''
-        }`}
+        className={`relative w-full aspect-square overflow-hidden shadow-[0_14px_38px_rgba(0,0,0,0.45)] touch-none ${
+          mobileEdgeToEdge ? 'rounded-none lg:rounded-[4px]' : 'rounded-[4px]'
+        } ${shake ? 'animate-shake-x' : ''}`}
       >
         {/* 8x8 Grid */}
         <div className="grid grid-cols-8 grid-rows-8 w-full h-full">
@@ -333,6 +337,15 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
                     ) : (
                       <div className="w-[30%] h-[30%] rounded-full bg-black/20" />
                     )}
+                  </div>
+                )}
+
+                {/* Persistent Green Checkmark Badge on correct move / star capture */}
+                {correctBadgeSquare === sq && (
+                  <div className="absolute top-[2px] right-[2px] z-35 w-[34%] h-[34%] min-w-[18px] min-h-[18px] rounded-full bg-[#81b64c] border-2 border-white shadow-md flex items-center justify-center pointer-events-none animate-modal-in">
+                    <svg viewBox="0 0 16 16" className="w-[68%] h-[68%] text-white" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M3.2 8.5l3 3 6.6-6.6" />
+                    </svg>
                   </div>
                 )}
 
